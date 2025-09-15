@@ -15,16 +15,19 @@
     --big: clamp(44px,8vw,64px);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
-  html,body{height:100%;}
+  html,body{height:100%; margin:0; overflow-x:hidden;}
   body{
-    margin:0; background:linear-gradient(180deg,#fffaf3, var(--bg));
+    background:linear-gradient(180deg,#fffaf3, var(--bg));
     font-family:"M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Sans","Noto Sans JP",sans-serif;
     color:var(--ink);
     display:flex; align-items:center; justify-content:center;
     padding: max(env(safe-area-inset-top),16px) 16px max(env(safe-area-inset-bottom),16px);
   }
-  .wrap{ width:min(680px,100%); background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 16px 20px; }
-  header{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 6px 2px; }
+  .wrap{ width:100%; max-width:680px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 16px 20px; }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 6px 2px;
+    flex-wrap:wrap; /* ← 狭い画面で折り返し */
+  }
   .brand{ display:flex; align-items:center; gap:10px; }
   .buddy{
     width:54px; height:54px; border-radius:50%;
@@ -47,7 +50,9 @@
   }
 
   .panel{ margin:14px 6px 8px; display:grid; grid-template-columns: 1fr; gap:14px; place-items:center; }
-  .counterWrap{ position:relative; width:min(80vw,360px); aspect-ratio:1/1; display:grid; place-items:center; }
+
+  /* ← ここをvw依存から%依存に */
+  .counterWrap{ position:relative; width:100%; max-width:360px; aspect-ratio:1/1; display:grid; place-items:center; }
   .ring{
     position:absolute; inset:0; border-radius:50%;
     background:
@@ -61,10 +66,10 @@
   .digits{ font-size: var(--big); font-weight:900; letter-spacing:.02em; text-align:center; line-height:1; }
   .sub{ font-size: clamp(14px,3vw,16px); color:#a85574; margin-top:4px; font-weight:700; }
 
-  /* メインボタン（言葉が変わっても可変） */
+  /* メインボタン（vw→% & max-width） */
   .cta{
-    width: min(90vw,480px); min-height: 88px; border:none; border-radius:999px; cursor:pointer;
-    font-size: clamp(22px,5.6vw,28px); font-weight:900; letter-spacing:.06em;
+    width:100%; max-width:480px; min-height: 88px; border:none; border-radius:999px; cursor:pointer;
+    font-size: clamp(20px,5.6vw,28px); font-weight:900; letter-spacing:.06em;
     background: linear-gradient(180deg, var(--pink), var(--pink2)); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.25);
     box-shadow: 0 8px 0 #e44a86, 0 18px 24px rgba(255, 114, 164, .35);
     padding: 16px 22px; display:flex; align-items:center; justify-content:center; gap:10px;
@@ -98,7 +103,23 @@
     background:#111; color:#fff; padding:10px 14px; border-radius:999px; font-weight:800; box-shadow:var(--shadow);
     opacity:0; pointer-events:none;
   }
+
   :fullscreen .wrap{ max-width:min(780px,100%); }
+
+  /* ---------- レスポンシブ微調整 ---------- */
+  /* 極小端末（幅 ≤ 360px）での詰め調整 */
+  @media (max-width: 360px){
+    h1{ font-size: 20px; }
+    .arrow{ padding:5px 8px; font-size:14px; }
+    .goal{ gap:6px; }
+    .cta{ min-height:72px; font-size: clamp(18px,6vw,24px); }
+    .panel{ gap:10px; }
+  }
+  /* 幅 ≤ 520px：ヘッダーを縦積み＆中央寄せ */
+  @media (max-width: 520px){
+    header{ justify-content:center; }
+    .brand, .goal{ width:100%; justify-content:center; }
+  }
 </style>
 </head>
 <body>
@@ -241,9 +262,7 @@
     requestAnimationFrame(()=>{
       toast.style.transition = "opacity .18s ease";
       toast.style.opacity = "1";
-      setTimeout(()=>{
-        toast.style.opacity = "0";
-      }, ms);
+      setTimeout(()=>{ toast.style.opacity = "0"; }, ms);
     });
   }
 
@@ -256,7 +275,6 @@
       celebrate();
       showToast("🎉 もくひょう たっせい！");
     }
-    // 小さなポップ演出
     sayBtn.animate(
       [{transform:"translateY(0) scale(1)"},
        {transform:"translateY(2px) scale(0.98)"},
