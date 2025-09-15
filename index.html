@@ -26,7 +26,7 @@
   .wrap{ width:100%; max-width:680px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 16px 20px; }
   header{
     display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 6px 2px;
-    flex-wrap:wrap; /* ← 狭い画面で折り返し */
+    flex-wrap:wrap;
   }
   .brand{ display:flex; align-items:center; gap:10px; }
   .buddy{
@@ -39,10 +39,7 @@
   .buddy:after{ content:""; position:absolute; bottom:10px; left:9px; width:10px; height:6px; background:#ffb3c9; border-radius:10px; box-shadow: 26px 0 0 #ffb3c9; }
   h1{ font-size: clamp(22px,4.2vw,28px); margin:0; }
 
-  /* 目標（矢印アップダウン） */
-  .goal{
-    font-size:14px; color:var(--muted); user-select:none; display:flex; align-items:center; gap:8px;
-  }
+  .goal{ font-size:14px; color:var(--muted); user-select:none; display:flex; align-items:center; gap:8px; }
   .goalNum{ font-weight:900; font-size:16px; color:#111; min-width:3ch; text-align:center; }
   .arrow{
     border:none; border-radius:12px; padding:6px 10px; font-weight:900; font-size:16px; cursor:pointer;
@@ -50,8 +47,6 @@
   }
 
   .panel{ margin:14px 6px 8px; display:grid; grid-template-columns: 1fr; gap:14px; place-items:center; }
-
-  /* ← ここをvw依存から%依存に */
   .counterWrap{ position:relative; width:100%; max-width:360px; aspect-ratio:1/1; display:grid; place-items:center; }
   .ring{
     position:absolute; inset:0; border-radius:50%;
@@ -66,7 +61,6 @@
   .digits{ font-size: var(--big); font-weight:900; letter-spacing:.02em; text-align:center; line-height:1; }
   .sub{ font-size: clamp(14px,3vw,16px); color:#a85574; margin-top:4px; font-weight:700; }
 
-  /* メインボタン（vw→% & max-width） */
   .cta{
     width:100%; max-width:480px; min-height: 88px; border:none; border-radius:999px; cursor:pointer;
     font-size: clamp(20px,5.6vw,28px); font-weight:900; letter-spacing:.06em;
@@ -76,13 +70,11 @@
   }
   .cta:active{ transform: translateY(2px); box-shadow: 0 6px 0 #e44a86, 0 10px 16px rgba(255, 114, 164, .3); }
 
-  /* ツール */
   .tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; }
   .chip{ border:none; border-radius:18px; padding:10px 14px; font-weight:800; font-size:16px; cursor:pointer; background:#f4f6fb; box-shadow: inset 0 -3px 0 rgba(0,0,0,.05); display:flex; align-items:center; gap:8px; }
   .reset{ position:relative; overflow:hidden; }
   .reset::after{ content:""; position:absolute; inset:0; background: conic-gradient(#ff9fba var(--hold,0%), transparent 0); opacity:.18; }
 
-  /* ことばエディタ */
   .word{
     width:100%; max-width:520px; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
     color:var(--muted);
@@ -96,7 +88,6 @@
     border:none; border-radius:999px; padding:10px 16px; font-weight:800; background:#eaf7ff; box-shadow: inset 0 -3px 0 #cdefff; cursor:pointer;
   }
 
-  /* 紙ふぶきキャンバス & トースト */
   canvas#confetti{ position:fixed; inset:0; pointer-events:none;}
   .toast{
     position:fixed; left:50%; top:12px; transform:translateX(-50%);
@@ -106,8 +97,6 @@
 
   :fullscreen .wrap{ max-width:min(780px,100%); }
 
-  /* ---------- レスポンシブ微調整 ---------- */
-  /* 極小端末（幅 ≤ 360px）での詰め調整 */
   @media (max-width: 360px){
     h1{ font-size: 20px; }
     .arrow{ padding:5px 8px; font-size:14px; }
@@ -115,7 +104,6 @@
     .cta{ min-height:72px; font-size: clamp(18px,6vw,24px); }
     .panel{ gap:10px; }
   }
-  /* 幅 ≤ 520px：ヘッダーを縦積み＆中央寄せ */
   @media (max-width: 520px){
     header{ justify-content:center; }
     .brand, .goal{ width:100%; justify-content:center; }
@@ -168,80 +156,96 @@
   </main>
 
 <script>
-(() => {
-  const $ = (s, p=document)=>p.querySelector(s);
+(function(){
+  function $(s, p){ return (p||document).querySelector(s); }
 
-  const sayBtn   = $("#sayBtn");
-  const phraseEl = $("#phrase");
-  const emojiEl  = $("#emoji");
-  const countEl  = $("#count");
-  const subEl    = $("#subtext");
-  const ring     = $("#ring");
-  const goalText = $("#goalText");
-  const goalUp   = $("#goalUp");
-  const goalDown = $("#goalDown");
-  const fullBtn  = $("#full");
-  const resetBtn = $("#reset");
-  const canvas   = $("#confetti");
-  const ctx      = canvas.getContext("2d");
-  const toast    = $("#toast");
-  const wordInput= $("#wordInput");
-  const wordSet  = $("#wordSet");
+  var sayBtn   = $("#sayBtn");
+  var phraseEl = $("#phrase");
+  var emojiEl  = $("#emoji");
+  var countEl  = $("#count");
+  var subEl    = $("#subtext");
+  var ring     = $("#ring");
+  var goalText = $("#goalText");
+  var goalUp   = $("#goalUp");
+  var goalDown = $("#goalDown");
+  var fullBtn  = $("#full");
+  var resetBtn = $("#reset");
+  var canvas   = $("#confetti");
+  var ctx      = canvas.getContext("2d");
+  var toast    = $("#toast");
+  var wordInput= $("#wordInput");
+  var wordSet  = $("#wordSet");
 
-  // ---- 安全なストレージ ----
-  const safeStore = (() => {
-    let mem = {};
-    try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return localStorage; }
-    catch { return { getItem:k=>mem[k], setItem:(k,v)=>{mem[k]=String(v)}, removeItem:k=>{delete mem[k]} }; }
+  // ---- 安全なストレージ（古い端末でも崩れない）----
+  var safeStore = (function(){
+    try{
+      localStorage.setItem("__t","1"); localStorage.removeItem("__t");
+      return {
+        get: function(k){ return localStorage.getItem(k); },
+        set: function(k,v){ localStorage.setItem(k,v); },
+        remove: function(k){ localStorage.removeItem(k); }
+      };
+    }catch(e){
+      var mem = {};
+      return {
+        get: function(k){ return mem[k]; },
+        set: function(k,v){ mem[k] = String(v); },
+        remove: function(k){ delete mem[k]; }
+      };
+    }
   })();
 
   // ---- 状態 ----
-  const GOAL_STEP = 10;
-  let goal  = Math.max(GOAL_STEP, Math.round(+safeStore.getItem?.("ag_goal") || 10));
-  let count = +safeStore.getItem?.("ag_count") || 0;
-  let phrase= safeStore.getItem?.("ag_phrase") || "ありがとう";
-  let emoji = "🌷"; // 必要なら後で編集機能に拡張可
+  var GOAL_STEP = 10;
+  var goal  = Math.max(GOAL_STEP, Math.round(+ (safeStore.get("ag_goal") || 10)));
+  var count = + (safeStore.get("ag_count") || 0);
+  var phrase= safeStore.get("ag_phrase") || "ありがとう";
+  var emoji = "🌷";
 
   // ---- ビュー更新 ----
   function updateView(){
     countEl.textContent = count;
-    subEl.textContent = `きょう ${count} かい`;
+    subEl.textContent = "きょう " + count + " かい";
     goalText.textContent = goal;
     phraseEl.textContent = phrase;
-    sayBtn.setAttribute("aria-label", `${phrase}を1かいふやす`);
-    document.title = `${phrase} ${count}かい`;
-    const pct = Math.max(0, Math.min(100, (count/goal)*100));
+    sayBtn.setAttribute("aria-label", phrase + "を1かいふやす");
+    document.title = phrase + " " + count + "かい";
+    var pct = Math.max(0, Math.min(100, (count/goal)*100));
     ring.style.setProperty("--pct", pct.toFixed(2));
-    safeStore.setItem?.("ag_goal", goal);
+    safeStore.set("ag_goal", goal);
   }
 
   // ---- 紙ふぶき ----
-  let confettiId=null, pieces=[];
+  var confettiId=null, pieces=[];
   function resizeCanvas(){
-    const dpr = window.devicePixelRatio||1;
-    canvas.width = innerWidth * dpr;
-    canvas.height = innerHeight * dpr;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
-  addEventListener("resize", resizeCanvas, {passive:true});
+  window.addEventListener("resize", resizeCanvas, {passive:true});
   resizeCanvas();
 
-  function celebrate(duration=1600){
-    const colors = ["#ff8ab6","#ffd166","#b8f3dc","#a6e1ff","#d7c3ff","#ffbdde"];
-    pieces = Array.from({length:120}, ()=>({
-      x: Math.random()*innerWidth, y: -20 - Math.random()*40,
-      r: 6+Math.random()*10, rot: Math.random()*Math.PI,
-      vx: -1+Math.random()*2, vy: 2+Math.random()*2.5,
-      col: colors[(Math.random()*colors.length)|0],
-      shp: Math.random()<.5 ? "rect" : "circle"
-    }));
-    let start=null;
+  function celebrate(duration){
+    duration = duration || 1600;
+    var colors = ["#ff8ab6","#ffd166","#b8f3dc","#a6e1ff","#d7c3ff","#ffbdde"];
+    pieces = Array.from({length:120}, function(){
+      return {
+        x: Math.random()*window.innerWidth, y: -20 - Math.random()*40,
+        r: 6+Math.random()*10, rot: Math.random()*Math.PI,
+        vx: -1+Math.random()*2, vy: 2+Math.random()*2.5,
+        col: colors[(Math.random()*colors.length)|0],
+        shp: Math.random()<.5 ? "rect" : "circle"
+      };
+    });
+    var start=null;
     cancelAnimationFrame(confettiId);
     function tick(ts){
       if(!start) start=ts;
-      const t = ts - start;
-      ctx.clearRect(0,0,innerWidth,innerHeight);
-      for(const p of pieces){
+      var t = ts - start;
+      ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      for(var i=0;i<pieces.length;i++){
+        var p = pieces[i];
         p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.rot += 0.05;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         ctx.fillStyle = p.col;
@@ -250,76 +254,83 @@
         ctx.restore();
       }
       if(t < duration) confettiId = requestAnimationFrame(tick);
-      else ctx.clearRect(0,0,innerWidth,innerHeight);
+      else ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
     }
     confettiId = requestAnimationFrame(tick);
   }
 
-  function showToast(msg="🎉 もくひょう たっせい！", ms=1300){
+  function showToast(msg, ms){
+    msg = msg || "🎉 もくひょう たっせい！";
+    ms = ms || 1300;
     toast.textContent = msg;
     toast.style.transition = "none";
     toast.style.opacity = "0";
-    requestAnimationFrame(()=>{
+    requestAnimationFrame(function(){
       toast.style.transition = "opacity .18s ease";
       toast.style.opacity = "1";
-      setTimeout(()=>{ toast.style.opacity = "0"; }, ms);
+      setTimeout(function(){ toast.style.opacity = "0"; }, ms);
     });
   }
 
   // ---- コア動作 ----
   function addOne(){
     count += 1;
-    safeStore.setItem?.("ag_count", count);
+    safeStore.set("ag_count", count);
     updateView();
     if(count % goal === 0){
       celebrate();
       showToast("🎉 もくひょう たっせい！");
     }
-    sayBtn.animate(
-      [{transform:"translateY(0) scale(1)"},
-       {transform:"translateY(2px) scale(0.98)"},
-       {transform:"translateY(0) scale(1.02)"},
-       {transform:"translateY(0) scale(1)"}],
-      {duration:180, easing:"cubic-bezier(.2,.8,.2,1)"}
-    );
+    if(sayBtn.animate){
+      sayBtn.animate(
+        [{transform:"translateY(0) scale(1)"},
+         {transform:"translateY(2px) scale(0.98)"},
+         {transform:"translateY(0) scale(1.02)"},
+         {transform:"translateY(0) scale(1)"}],
+        {duration:180, easing:"cubic-bezier(.2,.8,.2,1)"}
+      );
+    }
   }
 
   // ---- 目標（矢印で±10）----
   function setGoal(g){ goal = Math.max(GOAL_STEP, Math.round(g)); updateView(); }
-  goalUp.addEventListener("click", ()=> setGoal(goal + GOAL_STEP));
-  goalDown.addEventListener("click", ()=> setGoal(goal - GOAL_STEP));
+  goalUp.addEventListener("click", function(){ setGoal(goal + GOAL_STEP); });
+  goalDown.addEventListener("click", function(){ setGoal(goal - GOAL_STEP); });
 
   // ---- ことば編集 ----
   wordInput.value = phrase;
   function applyWord(){
-    const val = (wordInput.value || "").trim();
+    var val = (wordInput.value || "").trim();
     phrase = val.length ? val.slice(0,16) : "ありがとう";
-    safeStore.setItem?.("ag_phrase", phrase);
+    safeStore.set("ag_phrase", phrase);
     updateView();
   }
   wordSet.addEventListener("click", applyWord);
-  wordInput.addEventListener("keydown", (e)=>{ if(e.key==="Enter") applyWord(); });
+  wordInput.addEventListener("keydown", function(e){ if(e.key==="Enter") applyWord(); });
 
   // ---- 全画面 ----
-  fullBtn.addEventListener("click", async ()=>{
-    if(!document.fullscreenElement){ await document.documentElement.requestFullscreen().catch(()=>{}); }
-    else{ await document.exitFullscreen().catch(()=>{}); }
+  fullBtn.addEventListener("click", function(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen().catch(function(){}); }
+    }else{
+      if(document.exitFullscreen){ document.exitFullscreen().catch(function(){}); }
+    }
   });
 
   // ---- 長押しリセット ----
-  let holdTimer=null, frameId=null;
+  var holdTimer=null, frameId=null;
   function startHold(){
     if(holdTimer) return;
-    const start = performance.now();
+    var start = performance.now();
     (function draw(){
-      const t = performance.now() - start;
-      const holdPct = Math.min(100, (t/1500)*100);
+      var t = performance.now() - start;
+      var holdPct = Math.min(100, (t/1500)*100);
       resetBtn.style.setProperty("--hold", holdPct + "%");
       frameId = requestAnimationFrame(draw);
     })();
-    holdTimer = setTimeout(()=>{
+    holdTimer = setTimeout(function(){
       count = 0;
-      safeStore.setItem?.("ag_count", 0);
+      safeStore.set("ag_count", 0);
       updateView();
       resetBtn.style.setProperty("--hold", "0%");
       holdTimer=null; cancelAnimationFrame(frameId);
@@ -332,19 +343,21 @@
     resetBtn.style.setProperty("--hold", "0%");
   }
   resetBtn.addEventListener("mousedown", startHold);
-  resetBtn.addEventListener("touchstart", (e)=>{ e.preventDefault(); startHold(); }, {passive:false});
-  ["mouseup","mouseleave","touchend","touchcancel"].forEach(ev=> resetBtn.addEventListener(ev, stopHold));
+  resetBtn.addEventListener("touchstart", function(e){ e.preventDefault(); startHold(); }, {passive:false});
+  ["mouseup","mouseleave","touchend","touchcancel"].forEach(function(ev){
+    resetBtn.addEventListener(ev, stopHold);
+  });
 
   // ---- メインボタン ----
   sayBtn.addEventListener("click", addOne);
-  sayBtn.addEventListener("touchstart", (e)=>{ e.preventDefault(); }, {passive:false});
+  sayBtn.addEventListener("touchstart", function(e){ e.preventDefault(); }, {passive:false});
 
   // ---- 初期化 ----
   emojiEl.textContent = emoji;
   updateView();
 
-  // ---- キーボード操作（Enter/Spaceで+1）----
-  addEventListener("keydown", (e)=>{
+  // ---- キーボード操作 ----
+  window.addEventListener("keydown", function(e){
     if(e.code==="Space" || e.code==="Enter"){ e.preventDefault(); addOne(); }
     if(e.code==="ArrowUp"){ e.preventDefault(); setGoal(goal + GOAL_STEP); }
     if(e.code==="ArrowDown"){ e.preventDefault(); setGoal(goal - GOAL_STEP); }
